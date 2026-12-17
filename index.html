@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#11111b">
+    <meta name="description" content="Tu biblioteca personal de anime y seguimiento de episodios.">
+    <title>Anime seguimiento</title>
+    <link rel="icon" href="./icon.svg" type="image/svg+xml">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="stylesheet" href="./styles.css">
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Anime seguimiento, inicio">
+        <span class="brand-mark" aria-hidden="true">ア</span>
+        <span>ANIME<span class="brand-light">/SEGUIMIENTO</span></span>
+      </a>
+      <div class="top-actions">
+        <span class="local-status"><span class="status-dot"></span> Solo en este dispositivo</span>
+        <button class="button button-quiet" id="export-button" type="button">Exportar copia</button>
+        <button class="button button-quiet" id="import-button" type="button">Restaurar copia</button>
+        <input id="import-file" type="file" accept="application/json,.json" hidden>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">TU RINCÓN OTAKU</p>
+          <h1>Tu próxima historia<br>empieza <span>por aquí.</span></h1>
+          <p class="hero-description">Organiza lo que ves, guarda cada episodio y ten tu colección siempre a mano.</p>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="sun"></div><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+          <span class="hero-kanji">物語</span><span class="hero-caption">STORIES TO REMEMBER</span>
+        </div>
+      </section>
+
+      <section class="stats" aria-label="Resumen de tu biblioteca">
+        <div class="stat"><span class="stat-value" id="series-count">0</span><span class="stat-label">EN TU BIBLIOTECA</span></div>
+        <div class="stat"><span class="stat-value" id="watching-count">0</span><span class="stat-label">SIGUIENDO</span></div>
+        <div class="stat"><span class="stat-value" id="watched-count">0</span><span class="stat-label">EPISODIOS VISTOS</span></div>
+      </section>
+
+      <section class="library-section">
+        <div class="section-heading">
+          <div><p class="eyebrow">COLECCIÓN PERSONAL</p><h2>Mi biblioteca <span id="visible-count" class="count-pill">0</span></h2></div>
+          <button class="button button-primary" id="show-form" type="button"><span aria-hidden="true">＋</span> Añadir anime</button>
+        </div>
+
+        <form id="anime-form" class="anime-form" hidden>
+          <div class="form-heading"><div><p class="eyebrow">NUEVA FICHA</p><h2>Añadir anime</h2></div><button id="close-form" class="icon-button" type="button" aria-label="Cerrar formulario">×</button></div>
+          <div class="form-grid">
+            <label class="field field-wide">Título *<input name="title" required maxlength="120" placeholder="Ej. Frieren: Beyond Journey's End"></label>
+            <label class="field">Estudio<input name="studio" maxlength="100" placeholder="Ej. Madhouse"></label>
+            <label class="field">Autor(es) / creador(es)<input name="authors" maxlength="300" placeholder="Separados por comas"></label>
+            <label class="field">Géneros<input name="genres" maxlength="200" placeholder="Fantasía, aventura..."></label>
+            <label class="field">Reparto (separado por comas)<input name="cast" maxlength="300" placeholder="Actores de voz principales"></label>
+            <label class="field">Temporadas y episodios por temporada *<input name="episodes" required placeholder="12, 12, 10" inputmode="numeric" aria-describedby="episodes-help"><span class="field-hint" id="episodes-help">Escribe el número de episodios de cada temporada, separados por comas.</span></label>
+            <label class="field">Estado<select name="status"><option value="watching">Siguiendo</option><option value="plan">Por ver</option><option value="completed">Completado</option><option value="paused">En pausa</option></select></label>
+            <label class="field field-wide">Imagen de cabecera (URL)<input name="image" type="url" maxlength="1000" placeholder="https://..."></label>
+            <label class="field">Plataformas (separadas por comas)<input name="services" maxlength="500" placeholder="Crunchyroll, Prime Video, Netflix"></label>
+            <label class="field">Retirada prevista<input name="removalDate" type="date"></label>
+          </div>
+          <div class="form-footer"><p class="form-note">Los datos se guardan en este navegador.</p><button class="button button-primary" type="submit">Guardar anime <span aria-hidden="true">→</span></button></div>
+        </form>
+
+        <div class="toolbar">
+          <div class="toolbar-primary">
+            <label class="search-box"><span aria-hidden="true">⌕</span><input id="search-input" type="search" placeholder="Buscar anime..." aria-label="Buscar anime"></label>
+            <label class="filter-label">Estado
+              <select id="status-filter" aria-label="Filtrar por estado">
+                <option value="all">Todos</option><option value="watching">Siguiendo</option><option value="plan">Por ver</option><option value="completed">Completados</option><option value="paused">En pausa</option>
+              </select>
+            </label>
+          </div>
+          <div class="facet-filters" aria-label="Filtros de la biblioteca">
+            <label class="facet-label">Servicio<select id="service-filter" aria-label="Filtrar por servicio"><option value="all">Todos los servicios</option></select></label>
+            <label class="facet-label">Autor<select id="author-filter" aria-label="Filtrar por autor"><option value="all">Todos los autores</option></select></label>
+            <label class="facet-label">Estudio<select id="studio-filter" aria-label="Filtrar por estudio"><option value="all">Todos los estudios</option></select></label>
+            <label class="facet-label">Género<select id="genre-filter" aria-label="Filtrar por género"><option value="all">Todos los géneros</option></select></label>
+            <label class="facet-label">Retirada<select id="removal-filter" aria-label="Filtrar por retirada prevista"><option value="all">Cualquiera</option><option value="planned">Con fecha prevista</option><option value="none">Sin fecha prevista</option></select></label>
+          </div>
+        </div>
+        <div id="anime-list" class="anime-grid" aria-live="polite"></div>
+        <div id="empty-state" class="empty-state">
+          <span class="empty-icon" aria-hidden="true">本</span>
+          <h3>Aún no hay anime en tu biblioteca</h3>
+          <p>Añade tu primera serie y empieza a llevar el control de cada episodio.</p>
+          <button class="button button-primary" id="empty-add" type="button">Añadir primer anime <span aria-hidden="true">→</span></button>
+        </div>
+        <p id="no-results" class="no-results" hidden>No hay resultados para esta búsqueda.</p>
+      </section>
+    </main>
+    <footer><span>Hecho para disfrutar cada historia.</span><span>Tu biblioteca permanece en tu dispositivo.</span></footer>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
