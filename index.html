@@ -47,11 +47,58 @@
       <section class="library-section">
         <div class="section-heading">
           <div><p class="eyebrow">COLECCIÓN PERSONAL</p><h2>Mi biblioteca <span id="visible-count" class="count-pill">0</span></h2></div>
-          <button class="button button-primary" id="show-form" type="button"><span aria-hidden="true">＋</span> Añadir anime</button>
+          <div class="library-actions">
+            <button class="button button-quiet" id="show-streaming-catalog" type="button">Explorar catálogo ES</button>
+            <button class="button button-primary" id="show-form" type="button"><span aria-hidden="true">＋</span> Añadir anime</button>
+          </div>
         </div>
+
+        <section id="streaming-catalog" class="streaming-catalog" aria-labelledby="streaming-heading" hidden>
+          <div class="catalog-panel-heading">
+            <div><p class="eyebrow">DISPONIBILIDAD EN ESPAÑA</p><h2 id="streaming-heading">Anime en plataformas</h2></div>
+            <button id="close-streaming-catalog" class="icon-button" type="button" aria-label="Cerrar catálogo">×</button>
+          </div>
+          <div class="token-setup">
+            <label class="field" for="tmdb-token">TMDB API Read Access Token
+              <input id="tmdb-token" type="password" autocomplete="off" placeholder="Pega aquí tu token de lectura de TMDB">
+            </label>
+            <div class="token-actions">
+              <button id="save-tmdb-token" class="button button-primary" type="button">Validar y guardar</button>
+              <button id="clear-tmdb-token" class="button button-quiet" type="button" hidden>Eliminar token</button>
+            </div>
+            <p class="field-hint">El token se guarda únicamente en este navegador. No lo compartas ni lo añadas al repositorio. <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer">Obtener token en TMDB</a></p>
+            <p class="field-hint">Este producto utiliza la API de TMDB, pero TMDB no lo avala ni certifica. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+            <p id="tmdb-token-status" class="catalog-status" role="status" aria-live="polite"></p>
+          </div>
+          <div id="tmdb-browser" class="tmdb-browser" hidden>
+            <div class="tmdb-filters">
+              <label class="facet-label">Plataforma<select id="tmdb-provider" aria-label="Plataforma disponible en España"></select></label>
+              <label class="facet-label">Disponibilidad<select id="tmdb-monetization" aria-label="Tipo de disponibilidad"><option value="flatrate">Suscripción</option><option value="free">Gratis</option><option value="ads">Con anuncios</option><option value="rent">Alquiler</option><option value="buy">Compra</option></select></label>
+              <button id="load-tmdb-catalog" class="button button-primary" type="button">Buscar anime</button>
+            </div>
+            <label class="catalog-filter-label">Filtrar estos resultados<input id="tmdb-title-filter" type="search" placeholder="Escribe parte del título" aria-label="Filtrar resultados del catálogo"></label>
+            <p id="tmdb-catalog-status" class="catalog-status" role="status" aria-live="polite"></p>
+            <div id="tmdb-results" class="tmdb-results"></div>
+            <div class="tmdb-pagination">
+              <button id="tmdb-previous" class="button button-quiet" type="button" disabled>Anterior</button>
+              <span id="tmdb-page-label" class="field-hint"></span>
+              <button id="tmdb-next" class="button button-quiet" type="button" disabled>Siguiente</button>
+            </div>
+            <p class="field-hint">Disponibilidad comunicada por TMDB para España; puede cambiar. Confirma la plataforma antes de empezar a ver.</p>
+          </div>
+        </section>
 
         <form id="anime-form" class="anime-form" hidden>
           <div class="form-heading"><div><p class="eyebrow">NUEVA FICHA</p><h2>Añadir anime</h2></div><button id="close-form" class="icon-button" type="button" aria-label="Cerrar formulario">×</button></div>
+          <section class="catalog-import" aria-labelledby="catalog-heading">
+            <div class="catalog-heading"><div><h3 id="catalog-heading">Importar datos desde Jikan</h3><p class="field-hint">Busca en el catálogo público de anime y revisa los datos antes de guardarlos.</p></div><span class="api-badge">API pública</span></div>
+            <div class="catalog-search-row">
+              <label class="field">Buscar título<input id="catalog-query" type="search" maxlength="120" placeholder="Ej. Frieren"></label>
+              <button id="catalog-search-button" class="button button-quiet" type="button">Buscar catálogo</button>
+            </div>
+            <p id="catalog-status" class="catalog-status" role="status" aria-live="polite"></p>
+            <div id="catalog-results" class="catalog-results" hidden></div>
+          </section>
           <div class="form-grid">
             <label class="field field-wide">Título *<input name="title" required maxlength="120" placeholder="Ej. Frieren: Beyond Journey's End"></label>
             <label class="field">Estudio<input name="studio" maxlength="100" placeholder="Ej. Madhouse"></label>
@@ -63,7 +110,10 @@
             <label class="field field-wide">Imagen de cabecera (URL)<input name="image" type="url" maxlength="1000" placeholder="https://..."></label>
             <label class="field">Plataformas (separadas por comas)<input name="services" maxlength="500" placeholder="Crunchyroll, Prime Video, Netflix"></label>
             <label class="field">Retirada prevista<input name="removalDate" type="date"></label>
+            <label class="field field-wide">Mis comentarios<textarea name="comments" maxlength="1000" rows="3" placeholder="¿Qué te está pareciendo?"></textarea></label>
           </div>
+          <input name="sourceUrl" type="hidden">
+          <input name="sourceName" type="hidden">
           <div class="form-footer"><p class="form-note">Los datos se guardan en este navegador.</p><button class="button button-primary" type="submit">Guardar anime <span aria-hidden="true">→</span></button></div>
         </form>
 
