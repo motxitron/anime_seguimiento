@@ -20,7 +20,6 @@ const TMDB_API = 'https://api.themoviedb.org/3';
 const JIKAN_API = 'https://api.jikan.moe/v4';
 let animeList = loadLibrary();
 let toastTimer;
-let tmdbProviders = [];
 let tmdbResults = [];
 let tmdbPage = 1;
 let tmdbTotalPages = 1;
@@ -397,33 +396,6 @@ function setTmdbTokenStatus(message) {
   document.querySelector('#tmdb-token-status').textContent = message;
 }
 
-function populateTmdbProviders(providers) {
-  const select = document.querySelector('#tmdb-provider');
-  const sorted = providers
-    .filter((provider) => provider && Number.isInteger(provider.provider_id) && typeof provider.provider_name === 'string')
-    .sort((left, right) => (left.display_priority || 0) - (right.display_priority || 0));
-  select.replaceChildren(...sorted.map((provider) => new Option(provider.provider_name, String(provider.provider_id))));
-  tmdbProviders = sorted;
-  document.querySelector('#tmdb-browser').hidden = !sorted.length;
-  if (!sorted.length) setTmdbTokenStatus('TMDB no devolvió plataformas para España.');
-}
-
-async function loadTmdbProviders() {
-  const token = getTmdbToken();
-  if (!token) return;
-  setTmdbTokenStatus('Cargando plataformas disponibles en España…');
-  document.querySelector('#clear-tmdb-token').hidden = false;
-  try {
-    const response = await fetchTmdbJson('/watch/providers/tv?watch_region=ES&language=es-ES', token);
-    if (!Array.isArray(response.results)) throw new Error('La respuesta de plataformas de TMDB no tiene el formato esperado.');
-    populateTmdbProviders(response.results);
-    setTmdbTokenStatus(`${response.results.length} plataformas disponibles para consultar en España.`);
-  } catch (error) {
-    console.error('No se pudieron cargar las plataformas de TMDB.', error);
-    setTmdbTokenStatus(error instanceof TypeError ? 'No se pudo conectar con TMDB. Comprueba tu conexión.' : error.message);
-  }
-}
-
 async function saveTmdbToken() {
   const input = document.querySelector('#tmdb-token');
   const token = input.value.trim();
@@ -440,8 +412,9 @@ async function saveTmdbToken() {
     await fetchTmdbJson('/configuration', token);
     localStorage.setItem(TMDB_TOKEN_KEY, token);
     input.value = '';
-    setTmdbTokenStatus('Token validado y guardado solo en este navegador.');
-    await loadTmdbProviders();
+    document.querySelector('#tmdb-browser').hidden = false;
+    document.querySelector('#clear-tmdb-token').hidden = false;
+    setTmdbTokenStatus('Token validado y guardado solo en este navegador. Ya puedes buscar un anime por título.');
   } catch (error) {
     console.error('No se pudo validar o guardar el token de TMDB.', error);
     if (error instanceof TypeError) {
@@ -458,11 +431,9 @@ async function saveTmdbToken() {
 
 function renderTmdbResults() {
   const results = document.querySelector('#tmdb-results');
-  const query = document.querySelector('#tmdb-title-filter').value.trim().toLocaleLowerCase('es');
-  const matches = tmdbResults.filter((item) => `${item.name || ''} ${item.original_name || ''}`.toLocaleLowerCase('es').includes(query));
   results.replaceChildren();
 
-  matches.forEach((item) => {
+  tmdbResults.forEach((item) => {
     const card = document.createElement('article');
     card.className = 'tmdb-card';
     if (item.poster_path) {
@@ -484,58 +455,104 @@ function renderTmdbResults() {
     const overview = document.createElement('p');
     overview.className = 'tmdb-overview';
     overview.textContent = item.overview || 'Sin sinopsis disponible.';
+    const platforms = document.createElement('div');
+    platforms.className = 'tmdb-platforms';
+    const availability = tmdbPlatformNames(item.spainAvailability);
+    if (availability.length) {
+      availability.forEach((platform) => {
+        const badge = document.createElement('span');
+        badge.className = 'tmdb-platform-badge';
+        badge.textContent = platform;
+        platforms.append(badge);
+      });
+    } else {
+      const none = document.createElement('span');
+      none.className = 'field-hint';
+      none.textContent = 'Sin disponibilidad registrada en España';
+      platforms.append(none);
+    }
     const addButton = document.createElement('button');
     addButton.className = 'button button-primary';
     addButton.type = 'button';
-    addButton.textContent = 'Importar ficha';
-    addButton.addEventListener('click', () => importTmdbAnime(item, addButton));
-    content.append(title, year, overview, addButton);
+    const alreadyAdded = animeList.some((anime) => anime.title.toLocaleLowerCase('es') === title.textContent.toLocaleLowerCase('es'));
+    addButton.textContent = alreadyAdded ? 'Ya está en mi biblioteca' : 'Añadir y seguir';
+    addButton.disabled = alreadyAdded;
+    addButton.addEventListener('click', () => addTmdbAnime(item, addButton));
+    content.append(title, year, overview, platforms, addButton);
     card.append(content);
     results.append(card);
   });
 
-  document.querySelector('#tmdb-catalog-status').textContent = matches.length
-    ? `${matches.length} títulos en esta página${query ? ' que coinciden con el filtro' : ''}.`
-    : query ? 'No hay coincidencias en esta página.' : 'No se encontraron anime para esta plataforma y disponibilidad.';
+  if (!tmdbResults.length) document.querySelector('#tmdb-results').textContent = '';
+}
+
+function tmdbPlatformNames(availability) {
+  const types = [
+    ['flatrate', 'suscripción'],
+    ['free', 'gratis'],
+    ['ads', 'con anuncios'],
+    ['rent', 'alquiler'],
+    ['buy', 'compra'],
+  ];
+  return [...new Set(types.flatMap(([key, label]) => (
+    (availability?.[key] || [])
+      .filter((provider) => typeof provider.provider_name === 'string')
+      .map((provider) => `${provider.provider_name} · ${label}`)
+  )))];
+}
+
+function isAnimeSearchResult(item) {
+  return item && Number.isInteger(item.id) && item.id > 0
+    && Array.isArray(item.genre_ids) && item.genre_ids.includes(16)
+    && ((Array.isArray(item.origin_country) && item.origin_country.includes('JP')) || item.original_language === 'ja');
 }
 
 async function loadTmdbCatalog(page = 1) {
-  const providerId = document.querySelector('#tmdb-provider').value;
-  const provider = tmdbProviders.find((item) => String(item.provider_id) === providerId);
-  if (!providerId || !provider) {
-    document.querySelector('#tmdb-catalog-status').textContent = 'Elige una plataforma.';
+  const query = document.querySelector('#tmdb-title-query').value.trim();
+  if (!query) {
+    document.querySelector('#tmdb-catalog-status').textContent = 'Escribe el título del anime que quieres buscar.';
+    document.querySelector('#tmdb-title-query').focus();
     return;
   }
 
-  const monetization = document.querySelector('#tmdb-monetization').value;
   const button = document.querySelector('#load-tmdb-catalog');
   button.disabled = true;
-  document.querySelector('#tmdb-catalog-status').textContent = 'Buscando anime en el catálogo de TMDB…';
+  document.querySelector('#tmdb-catalog-status').textContent = 'Buscando el título y comprobando plataformas en España…';
+  document.querySelector('#tmdb-results').replaceChildren();
   const params = new URLSearchParams({
-    with_origin_country: 'JP',
-    with_genres: '16',
-    with_watch_providers: providerId,
-    watch_region: 'ES',
-    with_watch_monetization_types: monetization,
-    sort_by: 'popularity.desc',
+    query,
+    include_adult: 'false',
     page: String(page),
     language: 'es-ES',
   });
   try {
-    const response = await fetchTmdbJson(`/discover/tv?${params}`);
-    if (!Array.isArray(response.results)) throw new Error('La respuesta del catálogo TMDB no tiene el formato esperado.');
-    tmdbResults = response.results.filter((item) => item && Number.isInteger(item.id) && item.id > 0);
+    const response = await fetchTmdbJson(`/search/tv?${params}`);
+    if (!Array.isArray(response.results)) throw new Error('La respuesta de búsqueda de TMDB no tiene el formato esperado.');
     tmdbPage = response.page || page;
     tmdbTotalPages = Math.min(response.total_pages || page, 500);
-    document.querySelector('#tmdb-title-filter').value = '';
     document.querySelector('#tmdb-page-label').textContent = `Página ${tmdbPage} de ${tmdbTotalPages}`;
     document.querySelector('#tmdb-previous').disabled = tmdbPage <= 1;
     document.querySelector('#tmdb-next').disabled = tmdbPage >= tmdbTotalPages;
+
+    const candidates = response.results.filter(isAnimeSearchResult).slice(0, 8);
+    let availabilityFailures = 0;
+    tmdbResults = await Promise.all(candidates.map(async (item) => {
+      try {
+        const providers = await fetchTmdbJson(`/tv/${item.id}/watch/providers`);
+        return { ...item, spainAvailability: providers.results?.ES || null };
+      } catch (error) {
+        availabilityFailures += 1;
+        console.error(`No se pudo cargar la disponibilidad de ${item.name || item.id}.`, error);
+        return { ...item, spainAvailability: null };
+      }
+    }));
     renderTmdbResults();
-    if (tmdbResults.length) {
-      document.querySelector('#tmdb-catalog-status').textContent =
-        `${response.total_results || tmdbResults.length} series encontradas en ${provider.provider_name}, España.`;
-    }
+    const status = tmdbResults.length
+      ? `${tmdbResults.length} anime encontrados. Se muestra su disponibilidad para España.`
+      : 'No se encontraron anime japoneses con ese título. Prueba otro nombre o busca en Jikan desde “Añadir anime”.';
+    document.querySelector('#tmdb-catalog-status').textContent = availabilityFailures
+      ? `${status} No se pudo consultar la disponibilidad de ${availabilityFailures} resultado(s).`
+      : status;
   } catch (error) {
     console.error('No se pudo consultar el catálogo de TMDB.', error);
     document.querySelector('#tmdb-catalog-status').textContent = error instanceof TypeError
@@ -559,14 +576,13 @@ function fillAnimeForm(values) {
   form.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
-async function importTmdbAnime(item, button) {
+async function addTmdbAnime(item, button) {
   if (!item || !Number.isInteger(item.id) || item.id < 1) {
     document.querySelector('#tmdb-catalog-status').textContent = 'La ficha seleccionada no tiene un identificador TMDB válido.';
     return;
   }
   button.disabled = true;
-  document.querySelector('#tmdb-catalog-status').textContent = 'Descargando ficha, temporadas y reparto de TMDB…';
-  const provider = tmdbProviders.find((candidate) => candidate.provider_id === Number(document.querySelector('#tmdb-provider').value));
+  document.querySelector('#tmdb-catalog-status').textContent = `Añadiendo ${item.name || 'anime'} y descargando sus datos…`;
   try {
     const [details, credits, watchProviders] = await Promise.all([
       fetchTmdbJson(`/tv/${item.id}?language=es-ES`),
@@ -574,7 +590,7 @@ async function importTmdbAnime(item, button) {
         console.error('No se pudo consultar el reparto en TMDB.', error);
         return null;
       }),
-      fetchTmdbJson(`/tv/${item.id}/watch/providers`).catch((error) => {
+      item.spainAvailability ? Promise.resolve(null) : fetchTmdbJson(`/tv/${item.id}/watch/providers`).catch((error) => {
         console.error('No se pudo consultar la disponibilidad regional en TMDB.', error);
         return null;
       }),
@@ -588,40 +604,61 @@ async function importTmdbAnime(item, button) {
     const imagePath = details.backdrop_path || details.poster_path;
     const creators = (details.created_by || []).map((person) => person.name).filter(Boolean);
     const cast = (credits?.cast || []).map((person) => person.name).filter(Boolean);
-    const spainAvailability = watchProviders?.results?.ES;
-    const availabilityTypes = [
-      ['flatrate', 'suscripción'],
-      ['free', 'gratis'],
-      ['ads', 'con anuncios'],
-      ['rent', 'alquiler'],
-      ['buy', 'compra'],
-    ];
-    const services = [...new Set(availabilityTypes.flatMap(([key, label]) => (
-      (spainAvailability?.[key] || []).map((service) => `${service.provider_name} (${label})`)
-    )))];
-    document.querySelector('#anime-form').hidden = false;
-    fillAnimeForm({
+    const spainAvailability = item.spainAvailability || watchProviders?.results?.ES;
+    const services = tmdbPlatformNames(spainAvailability).map((provider) => provider.replace(' · ', ' (') + ')');
+    const values = {
       title: (details.name || details.original_name || item.name || '').slice(0, 120),
       studio: (details.production_companies || []).map((company) => company.name).filter(Boolean).join(', ').slice(0, 100),
       authors: [...new Set(creators)].join(', ').slice(0, 300),
       genres: (details.genres || []).map((genre) => genre.name).filter(Boolean).join(', ').slice(0, 200),
       cast: [...new Set(cast)].slice(0, 8).join(', ').slice(0, 300),
-      episodes: validEpisodes ? episodes.join(', ') : '',
+      episodes,
       image: imagePath ? `https://image.tmdb.org/t/p/w1280${imagePath}` : '',
-      services: (services.length ? services.join(', ') : provider?.provider_name || '').slice(0, 500),
-      removalDate: '',
+      services: services.join(', ').slice(0, 500),
       sourceUrl: `https://www.themoviedb.org/tv/${encodeURIComponent(details.id)}`,
+    };
+    if (!validEpisodes) {
+      document.querySelector('#anime-form').hidden = false;
+      fillAnimeForm({
+        ...values,
+        episodes: episodes.length ? episodes.join(', ') : '',
+        removalDate: '',
+        comments: '',
+        sourceName: 'TMDB',
+      });
+      document.querySelector('#tmdb-catalog-status').textContent =
+        'La serie tiene un número de episodios que requiere revisión. Completa la ficha y guárdala manualmente.';
+      return;
+    }
+
+    const title = values.title.trim();
+    if (animeList.some((anime) => anime.title.toLocaleLowerCase('es') === title.toLocaleLowerCase('es'))) {
+      document.querySelector('#tmdb-catalog-status').textContent = `${title} ya está en tu biblioteca.`;
+      return;
+    }
+
+    const anime = {
+      id: crypto.randomUUID(),
+      ...values,
+      episodes,
+      watched: episodes.map((count) => Array(count).fill(false)),
+      removalDate: '',
+      comments: '',
       sourceName: 'TMDB',
-    });
-    const notes = [];
-    if (!credits) notes.push('No se pudo cargar el reparto.');
-    if (!spainAvailability) notes.push('No se pudo cargar la lista de plataformas; se conserva la seleccionada.');
-    document.querySelector('#tmdb-catalog-status').textContent = (validEpisodes
-      ? 'Ficha importada. Revisa los datos y añade tu estado o comentario antes de guardar.'
-      : 'Ficha importada, pero las temporadas o episodios necesitan revisión manual antes de guardar.')
-      + (notes.length ? ` ${notes.join(' ')}` : ' Se importaron las plataformas registradas para España.');
+      status: 'watching',
+    };
+    animeList.unshift(anime);
+    if (!saveLibrary()) {
+      animeList.shift();
+      return;
+    }
+    render();
+    renderTmdbResults();
+    document.querySelector('#tmdb-catalog-status').textContent =
+      `${title} se añadió a tu biblioteca y queda marcado como “Siguiendo”.`;
+    showToast(`${title} se añadió a tu biblioteca.`);
   } catch (error) {
-    console.error('No se pudo importar la ficha de TMDB.', error);
+    console.error('No se pudo añadir la ficha de TMDB.', error);
     document.querySelector('#tmdb-catalog-status').textContent = error instanceof TypeError
       ? 'No se pudo conectar con TMDB. Comprueba tu conexión.'
       : error.message;
@@ -637,7 +674,13 @@ document.querySelector('#show-streaming-catalog').addEventListener('click', asyn
   const panel = document.querySelector('#streaming-catalog');
   panel.hidden = false;
   panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  if (getTmdbToken() && !tmdbProviders.length) await loadTmdbProviders();
+  if (getTmdbToken()) {
+    document.querySelector('#tmdb-browser').hidden = false;
+    document.querySelector('#clear-tmdb-token').hidden = false;
+    if (!document.querySelector('#tmdb-token-status').textContent) {
+      setTmdbTokenStatus('Token guardado en este navegador. Busca un título para ver dónde está disponible en España.');
+    }
+  }
 });
 document.querySelector('#close-streaming-catalog').addEventListener('click', () => {
   document.querySelector('#streaming-catalog').hidden = true;
@@ -647,7 +690,6 @@ document.querySelector('#clear-tmdb-token').addEventListener('click', () => {
   try {
     localStorage.removeItem(TMDB_TOKEN_KEY);
     document.querySelector('#tmdb-token').value = '';
-    tmdbProviders = [];
     tmdbResults = [];
     document.querySelector('#tmdb-browser').hidden = true;
     document.querySelector('#clear-tmdb-token').hidden = true;
@@ -661,7 +703,12 @@ document.querySelector('#clear-tmdb-token').addEventListener('click', () => {
 document.querySelector('#load-tmdb-catalog').addEventListener('click', () => loadTmdbCatalog(1));
 document.querySelector('#tmdb-previous').addEventListener('click', () => loadTmdbCatalog(tmdbPage - 1));
 document.querySelector('#tmdb-next').addEventListener('click', () => loadTmdbCatalog(tmdbPage + 1));
-document.querySelector('#tmdb-title-filter').addEventListener('input', renderTmdbResults);
+document.querySelector('#tmdb-title-query').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    loadTmdbCatalog(1);
+  }
+});
 document.querySelector('#search-input').addEventListener('input', render);
 document.querySelector('#status-filter').addEventListener('change', render);
 ['service-filter', 'author-filter', 'studio-filter', 'genre-filter', 'removal-filter'].forEach((id) => {

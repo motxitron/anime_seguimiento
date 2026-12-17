@@ -32,7 +32,7 @@ El progreso se guarda en el almacenamiento local del navegador y del dispositivo
 
 ## Catálogo y disponibilidad
 
-En **Explorar catálogo ES** puedes consultar anime disponible en plataformas de España usando [TMDB Watch Providers](https://developer.themoviedb.org/reference/tv-watch-providers). La búsqueda puede filtrar por plataforma y tipo de disponibilidad (suscripción, gratis, anuncios, alquiler o compra); importa una ficha para cargar temporadas, episodios, reparto, creador, géneros e imagen desde TMDB.
+En **Explorar catálogo ES** busca por título usando TMDB. La aplicación consulta automáticamente la disponibilidad en España y muestra todas las plataformas encontradas, distinguiendo suscripción, gratis, anuncios, alquiler y compra. Pulsa **Añadir y seguir** para guardar directamente la ficha en tu biblioteca, con episodios sin marcar y estado **Siguiendo**; las fichas duplicadas no se pueden añadir otra vez. También importa temporadas, reparto, creador, géneros e imagen desde TMDB.
 
 TMDB requiere un **API Read Access Token**: desde la cuenta de TMDB registra una aplicación en **Settings → API**, copia el *API Read Access Token* (no la API Key) y valídalo/guárdalo desde el panel del catálogo. Se conserva solo en el almacenamiento local de ese navegador y se envía al API de TMDB para las consultas; no se incluye en el repositorio ni en las copias de seguridad de la biblioteca. Tendrás que configurarlo por separado en otros navegadores o dispositivos. Quien tenga acceso al navegador podría usarlo, así que puedes eliminarlo desde el panel y revocarlo en TMDB. No lo compartas ni lo pegues en un issue o pull request. La disponibilidad se limita a España y puede cambiar; comprueba el proveedor y el título directamente antes de verlo. TMDB no proporciona una fecha de retirada fiable.
 
@@ -52,3 +52,4 @@ Si se necesita sincronización automática entre dispositivos, la siguiente evol
 - **2026-12-17** — Filtros combinables por servicio, autor, estudio, género y retirada; ficha ampliada con autores, géneros y fecha de retirada.
 - **2026-12-17** — Importación manual de metadatos de anime desde Jikan API con selección de resultados y atribución a MyAnimeList.
 - **2026-12-17** — Catálogo de anime por plataforma en España mediante TMDB Watch Providers; añade comentarios personales editables por serie.
+- **2026-12-17** — El catálogo ahora busca por título, muestra automáticamente todas las plataformas españolas y permite añadir y seguir la serie desde el resultado.

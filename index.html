@@ -71,12 +71,10 @@
             <p id="tmdb-token-status" class="catalog-status" role="status" aria-live="polite"></p>
           </div>
           <div id="tmdb-browser" class="tmdb-browser" hidden>
-            <div class="tmdb-filters">
-              <label class="facet-label">Plataforma<select id="tmdb-provider" aria-label="Plataforma disponible en España"></select></label>
-              <label class="facet-label">Disponibilidad<select id="tmdb-monetization" aria-label="Tipo de disponibilidad"><option value="flatrate">Suscripción</option><option value="free">Gratis</option><option value="ads">Con anuncios</option><option value="rent">Alquiler</option><option value="buy">Compra</option></select></label>
-              <button id="load-tmdb-catalog" class="button button-primary" type="button">Buscar anime</button>
+            <div class="tmdb-search-row">
+              <label class="field">Buscar anime por título<input id="tmdb-title-query" type="search" maxlength="120" placeholder="Ej. Frieren, One Piece…" autocomplete="off"></label>
+              <button id="load-tmdb-catalog" class="button button-primary" type="button">Buscar y ver plataformas</button>
             </div>
-            <label class="catalog-filter-label">Filtrar estos resultados<input id="tmdb-title-filter" type="search" placeholder="Escribe parte del título" aria-label="Filtrar resultados del catálogo"></label>
             <p id="tmdb-catalog-status" class="catalog-status" role="status" aria-live="polite"></p>
             <div id="tmdb-results" class="tmdb-results"></div>
             <div class="tmdb-pagination">
