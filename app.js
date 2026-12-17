@@ -15,7 +15,8 @@ const catalogQuery = document.querySelector('#catalog-query');
 const catalogSearchButton = document.querySelector('#catalog-search-button');
 const catalogStatus = document.querySelector('#catalog-status');
 const catalogResults = document.querySelector('#catalog-results');
-const TMDB_TOKEN_KEY = 'anime-seguimiento-tmdb-read-token-v1';
+const TMDB_CREDENTIAL_KEY = 'anime-seguimiento-tmdb-credential-v1';
+const TMDB_LEGACY_TOKEN_KEY = 'anime-seguimiento-tmdb-read-token-v1';
 const TMDB_API = 'https://api.themoviedb.org/3';
 const JIKAN_API = 'https://api.jikan.moe/v4';
 let animeList = loadLibrary();
@@ -370,22 +371,33 @@ function openForm() {
   form.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
-function getTmdbToken() {
+function getTmdbCredential() {
   try {
-    return localStorage.getItem(TMDB_TOKEN_KEY) || '';
+    return localStorage.getItem(TMDB_CREDENTIAL_KEY) || localStorage.getItem(TMDB_LEGACY_TOKEN_KEY) || '';
   } catch (error) {
-    console.error('No se pudo leer el token local de TMDB.', error);
+    console.error('No se pudo leer la credencial local de TMDB.', error);
     return '';
   }
 }
 
-async function fetchTmdbJson(path, token = getTmdbToken()) {
-  if (!token) throw new Error('Configura primero tu token de lectura de TMDB.');
-  const response = await fetch(`${TMDB_API}${path}`, {
-    headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
-  });
+function isTmdbApiKey(credential) {
+  return /^[a-f\d]{32}$/i.test(credential);
+}
+
+async function fetchTmdbJson(path, credential = getTmdbCredential()) {
+  if (!credential) throw new Error('Configura primero tu API Key v3 o API Read Access Token de TMDB.');
+  const url = new URL(`${TMDB_API}${path}`);
+  const headers = { Accept: 'application/json' };
+  if (isTmdbApiKey(credential)) {
+    url.searchParams.set('api_key', credential);
+  } else {
+    headers.Authorization = `Bearer ${credential}`;
+  }
+  const response = await fetch(url, { headers });
   if (!response.ok) {
-    if (response.status === 401 || response.status === 403) throw new Error('TMDB rechazó el token. Revisa que sea un API Read Access Token válido.');
+    if (response.status === 401 || response.status === 403) {
+      throw new Error('TMDB rechazó la credencial. Revisa tu API Key v3 o API Read Access Token.');
+    }
     if (response.status === 429) throw new Error('TMDB ha limitado las consultas. Espera un momento y vuelve a intentarlo.');
     throw new Error(`TMDB respondió con el error ${response.status}.`);
   }
@@ -396,27 +408,28 @@ function setTmdbTokenStatus(message) {
   document.querySelector('#tmdb-token-status').textContent = message;
 }
 
-async function saveTmdbToken() {
+async function saveTmdbCredential() {
   const input = document.querySelector('#tmdb-token');
-  const token = input.value.trim();
-  if (!token) {
-    setTmdbTokenStatus('Pega primero tu API Read Access Token de TMDB.');
+  const credential = input.value.trim();
+  if (!credential) {
+    setTmdbTokenStatus('Pega primero tu API Key v3 o API Read Access Token de TMDB.');
     input.focus();
     return;
   }
 
   const button = document.querySelector('#save-tmdb-token');
   button.disabled = true;
-  setTmdbTokenStatus('Validando token con TMDB…');
+  setTmdbTokenStatus('Validando credencial con TMDB…');
   try {
-    await fetchTmdbJson('/configuration', token);
-    localStorage.setItem(TMDB_TOKEN_KEY, token);
+    await fetchTmdbJson('/configuration', credential);
+    localStorage.setItem(TMDB_CREDENTIAL_KEY, credential);
+    localStorage.removeItem(TMDB_LEGACY_TOKEN_KEY);
     input.value = '';
     document.querySelector('#tmdb-browser').hidden = false;
     document.querySelector('#clear-tmdb-token').hidden = false;
-    setTmdbTokenStatus('Token validado y guardado solo en este navegador. Ya puedes buscar un anime por título.');
+    setTmdbTokenStatus('Credencial validada y guardada solo en este navegador. Ya puedes buscar un anime por título.');
   } catch (error) {
-    console.error('No se pudo validar o guardar el token de TMDB.', error);
+    console.error('No se pudo validar o guardar la credencial de TMDB.', error);
     if (error instanceof TypeError) {
       setTmdbTokenStatus('No se pudo conectar con TMDB. Comprueba tu conexión.');
     } else if (error instanceof DOMException) {
@@ -674,30 +687,31 @@ document.querySelector('#show-streaming-catalog').addEventListener('click', asyn
   const panel = document.querySelector('#streaming-catalog');
   panel.hidden = false;
   panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  if (getTmdbToken()) {
+  if (getTmdbCredential()) {
     document.querySelector('#tmdb-browser').hidden = false;
     document.querySelector('#clear-tmdb-token').hidden = false;
     if (!document.querySelector('#tmdb-token-status').textContent) {
-      setTmdbTokenStatus('Token guardado en este navegador. Busca un título para ver dónde está disponible en España.');
+      setTmdbTokenStatus('Credencial guardada en este navegador. Busca un título para ver dónde está disponible en España.');
     }
   }
 });
 document.querySelector('#close-streaming-catalog').addEventListener('click', () => {
   document.querySelector('#streaming-catalog').hidden = true;
 });
-document.querySelector('#save-tmdb-token').addEventListener('click', saveTmdbToken);
+document.querySelector('#save-tmdb-token').addEventListener('click', saveTmdbCredential);
 document.querySelector('#clear-tmdb-token').addEventListener('click', () => {
   try {
-    localStorage.removeItem(TMDB_TOKEN_KEY);
+    localStorage.removeItem(TMDB_CREDENTIAL_KEY);
+    localStorage.removeItem(TMDB_LEGACY_TOKEN_KEY);
     document.querySelector('#tmdb-token').value = '';
     tmdbResults = [];
     document.querySelector('#tmdb-browser').hidden = true;
     document.querySelector('#clear-tmdb-token').hidden = true;
     document.querySelector('#tmdb-results').replaceChildren();
-    setTmdbTokenStatus('Token eliminado de este navegador.');
+    setTmdbTokenStatus('Credencial eliminada de este navegador.');
   } catch (error) {
-    console.error('No se pudo eliminar el token local de TMDB.', error);
-    setTmdbTokenStatus('No se pudo eliminar el token. Revisa los permisos de almacenamiento del navegador.');
+    console.error('No se pudo eliminar la credencial local de TMDB.', error);
+    setTmdbTokenStatus('No se pudo eliminar la credencial. Revisa los permisos de almacenamiento del navegador.');
   }
 });
 document.querySelector('#load-tmdb-catalog').addEventListener('click', () => loadTmdbCatalog(1));

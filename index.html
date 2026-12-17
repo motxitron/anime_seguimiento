@@ -59,14 +59,14 @@
             <button id="close-streaming-catalog" class="icon-button" type="button" aria-label="Cerrar catálogo">×</button>
           </div>
           <div class="token-setup">
-            <label class="field" for="tmdb-token">TMDB API Read Access Token
-              <input id="tmdb-token" type="password" autocomplete="off" placeholder="Pega aquí tu token de lectura de TMDB">
+            <label class="field" for="tmdb-token">TMDB API Key v3 o API Read Access Token
+              <input id="tmdb-token" type="password" autocomplete="off" placeholder="Pega aquí tu clave o token de lectura">
             </label>
             <div class="token-actions">
               <button id="save-tmdb-token" class="button button-primary" type="button">Validar y guardar</button>
-              <button id="clear-tmdb-token" class="button button-quiet" type="button" hidden>Eliminar token</button>
+              <button id="clear-tmdb-token" class="button button-quiet" type="button" hidden>Eliminar credencial</button>
             </div>
-            <p class="field-hint">El token se guarda únicamente en este navegador. No lo compartas ni lo añadas al repositorio. <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer">Obtener token en TMDB</a></p>
+            <p class="field-hint">La credencial se guarda únicamente en este navegador. La API Key v3 se envía en las solicitudes a TMDB; usa el Read Access Token si prefieres evitar la clave en la URL. No la compartas ni la añadas al repositorio. <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer">Obtener credenciales en TMDB</a></p>
             <p class="field-hint">Este producto utiliza la API de TMDB, pero TMDB no lo avala ni certifica. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
             <p id="tmdb-token-status" class="catalog-status" role="status" aria-live="polite"></p>
           </div>
