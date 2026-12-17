@@ -1,4 +1,4 @@
-const CACHE_NAME = 'anime-seguimiento-v4';
+const CACHE_NAME = 'anime-seguimiento-v6';
 const APP_SHELL = [
   './',
   './index.html',

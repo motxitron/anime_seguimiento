@@ -22,8 +22,9 @@ Al publicar cambios en los archivos de la aplicación, incrementa el sufijo de `
 
 ## Uso y almacenamiento
 
-- Añade series con temporadas, episodios por temporada, reparto, autor/creador, estudio, géneros, imagen de cabecera, estado, plataformas y fecha prevista de retirada.
+- Añade series con temporadas, episodios por temporada, reparto, autor/creador, estudio, géneros, imagen de cabecera, estado, plataformas, comentarios y fecha prevista de retirada.
 - Abre **Episodios** en una ficha para marcar o desmarcar episodios individuales.
+- Guarda una opinión por serie y edítala cuando quieras desde **Mi comentario** en cada ficha.
 - Filtra la biblioteca por estado, servicio, autor, estudio, género o si tiene retirada prevista; también puedes buscar por texto.
 - Usa **Exportar copia** y **Restaurar copia** para transferir o guardar tu biblioteca.
 
@@ -31,7 +32,13 @@ El progreso se guarda en el almacenamiento local del navegador y del dispositivo
 
 ## Catálogo y disponibilidad
 
-La aplicación permite registrar y actualizar manualmente los servicios, fechas y títulos. No consulta ni modifica los catálogos de Crunchyroll, Prime Video o Netflix automáticamente. Para automatizarlo habría que integrar una fuente de datos con licencia y cobertura territorial; la disponibilidad y las fechas de retirada varían por país y pueden cambiar.
+En **Explorar catálogo ES** puedes consultar anime disponible en plataformas de España usando [TMDB Watch Providers](https://developer.themoviedb.org/reference/tv-watch-providers). La búsqueda puede filtrar por plataforma y tipo de disponibilidad (suscripción, gratis, anuncios, alquiler o compra); importa una ficha para cargar temporadas, episodios, reparto, creador, géneros e imagen desde TMDB.
+
+TMDB requiere un **API Read Access Token**: desde la cuenta de TMDB registra una aplicación en **Settings → API**, copia el *API Read Access Token* (no la API Key) y valídalo/guárdalo desde el panel del catálogo. Se conserva solo en el almacenamiento local de ese navegador y se envía al API de TMDB para las consultas; no se incluye en el repositorio ni en las copias de seguridad de la biblioteca. Tendrás que configurarlo por separado en otros navegadores o dispositivos. Quien tenga acceso al navegador podría usarlo, así que puedes eliminarlo desde el panel y revocarlo en TMDB. No lo compartas ni lo pegues en un issue o pull request. La disponibilidad se limita a España y puede cambiar; comprueba el proveedor y el título directamente antes de verlo. TMDB no proporciona una fecha de retirada fiable.
+
+Esta aplicación utiliza la API de TMDB, pero no está avalada ni certificada por TMDB. “This product uses the TMDB API but is not endorsed or certified by TMDB.”
+
+En **Añadir anime**, busca también en [Jikan API](https://jikan.moe/), un servicio público no oficial basado en datos de MyAnimeList que no requiere clave. Al seleccionar un resultado se importan episodios, estudio, géneros, imagen y enlaces de streaming listados por Jikan; se consultan también autores y voces japonesas cuando están disponibles. Revisa los datos antes de guardar. La búsqueda envía el texto del título a Jikan; la biblioteca y el progreso siguen guardándose localmente.
 
 ## Seguridad y sincronización futura
 
@@ -43,3 +50,5 @@ Si se necesita sincronización automática entre dispositivos, la siguiente evol
 
 - **2026-12-17** — Primera versión: biblioteca adaptable a móvil, seguimiento individual de episodios, almacenamiento local, copia de seguridad JSON y soporte PWA/offline.
 - **2026-12-17** — Filtros combinables por servicio, autor, estudio, género y retirada; ficha ampliada con autores, géneros y fecha de retirada.
+- **2026-12-17** — Importación manual de metadatos de anime desde Jikan API con selección de resultados y atribución a MyAnimeList.
+- **2026-12-17** — Catálogo de anime por plataforma en España mediante TMDB Watch Providers; añade comentarios personales editables por serie.
